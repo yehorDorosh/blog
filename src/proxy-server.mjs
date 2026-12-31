@@ -17,8 +17,15 @@ const HOME_REDIRECTS = {
 };
 
 // Compares the exact path: an Express route '/en' would also match '/en/' and cause a redirect loop
-function redirectHome(req, res, next) {
-  const target = Object.hasOwn(HOME_REDIRECTS, req.path) ? HOME_REDIRECTS[req.path] : null;
+function getRedirectTarget(path) {
+  if (Object.hasOwn(HOME_REDIRECTS, path)) return HOME_REDIRECTS[path];
+  // articles without a language prefix duplicate the English ones
+  if (path.startsWith('/blog/')) return `/en${path}`;
+  return null;
+}
+
+function redirectToLang(req, res, next) {
+  const target = getRedirectTarget(req.path);
   if (!target || !['GET', 'HEAD'].includes(req.method)) return next();
 
   // www is dropped here too, to avoid a chain of two redirects
@@ -101,7 +108,7 @@ function run() {
     });
   }
 
-  app.use(redirectHome);
+  app.use(redirectToLang);
   app.use('/uk', appUk());
   app.use('/ru', appRu());
   app.use('/en', appEn());

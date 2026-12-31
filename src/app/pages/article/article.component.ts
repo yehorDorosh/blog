@@ -103,10 +103,6 @@ export class ArticleComponent implements OnInit {
           : 'https://waves-and-mountains.blog/assets/images/opengraph/DJI_0041.jpg',
       });
       this.meta.addTag({
-        property: 'og:url',
-        content: 'https://waves-and-mountains.blog/',
-      });
-      this.meta.addTag({
         property: 'og:type',
         content: 'article',
       });
