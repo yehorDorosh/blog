@@ -62,6 +62,7 @@
             "ssr": {
               "entry": "server.ts"
             },
+            "externalDependencies": ["sharp"],
             "allowedCommonJsDependencies": [
               "multer",
               "fast-xml-parser",

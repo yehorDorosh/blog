@@ -9,10 +9,14 @@
   [class]="{ odd: order() === 'odd', even: order() === 'even' }"
 >
   <img
-    width="50%"
-    height="300px"
+    width="600"
+    height="300"
+    loading="lazy"
+    decoding="async"
     class="article__img"
-    [src]="article().pageHero"
+    sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw"
+    [attr.srcset]="imageSrcset()"
+    [src]="imageSrc()"
     [alt]="article().title"
   />
   <div class="article__txt">

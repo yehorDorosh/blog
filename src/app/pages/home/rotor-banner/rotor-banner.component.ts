@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import Splide from '@splidejs/splide';
+import { imageUrl } from '../../../utils/image';
 
 @Component({
   selector: 'app-rotor-banner',
@@ -22,7 +23,11 @@ export class RotorBannerComponent implements OnDestroy {
   private root = viewChild.required<ElementRef<HTMLElement>>('root');
   private splide?: Splide;
 
-  slides = [1, 2, 3, 4, 5].map((id) => `/api/image/slider/${id}.webp`);
+  // The slider is 600px high, so on phones only the center of a slide is visible
+  slides = [1, 2, 3, 4, 5].map((id) => {
+    const src = `/api/image/slider/${id}.webp`;
+    return { desktop: imageUrl(src, 1600), mobile: imageUrl(src, 800, '3x4') };
+  });
 
   /** The other slides are requested shortly before they are shown. */
   loaded = signal<ReadonlySet<number>>(new Set([0]));

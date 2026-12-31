@@ -44,5 +44,6 @@ Thumbs.db
 environment.development.ts
 environment.ts
 /uploads
+/cache
 /server/security
 error.log
