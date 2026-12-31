@@ -1,5 +1,6 @@
 import express from 'express';
 import fs from 'fs';
+import compression from 'compression';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { IpFilter } from 'express-ipfilter';
@@ -108,6 +109,8 @@ function run() {
     });
   }
 
+  // Brotli or gzip for text; images are skipped by content type
+  app.use(compression());
   app.use(redirectToLang);
   app.use('/uk', appUk());
   app.use('/ru', appRu());

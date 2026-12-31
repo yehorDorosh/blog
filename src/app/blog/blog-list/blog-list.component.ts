@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { ArticlePreviewComponent } from './article-preview/article-preview.component';
 import { ArticleService } from '../article.service';
 import { LangSwitcherService } from '../../lang-switcher/lang-switcher.service';
+import { toCard } from '../article-card';
 import { TagsComponent } from '../tags/tags.component';
 
 @Component({
@@ -21,17 +22,19 @@ export class BlogListComponent {
   activeTags = signal<string[]>([]);
 
   articlesList = computed(() => {
-    return this.articleService
-      .articles()
-      .filter(
-        (article) =>
-          (article.published[this.langSwitcherService.lang()] &&
-            this.activeTags().length === 0) ||
-          article.tags?.some((articleTag) => {
-            return this.activeTags().includes(articleTag);
-          }) ||
-          this.isAdminAccess()
-      )
+    const cards = this.isAdminAccess()
+      ? this.articleService
+          .articles()
+          .map((article) => toCard(article, this.langSwitcherService.lang()))
+      : this.articleService
+          .cards()
+          .filter(
+            (card) =>
+              this.activeTags().length === 0 ||
+              card.tags.some((tag) => this.activeTags().includes(tag))
+          );
+
+    return cards
       .sort((a, b) => {
         if (a.top && !b.top) {
           return -1;
@@ -44,7 +47,11 @@ export class BlogListComponent {
   });
 
   ngOnInit(): void {
-    this.articleService.getArticles();
+    if (this.isAdminAccess()) {
+      this.articleService.getArticles();
+    } else {
+      this.articleService.loadCards();
+    }
   }
 
   onTagSelected(id: string) {

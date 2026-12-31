@@ -1,6 +1,6 @@
 @if (simple()) {
 <a class="link-simple" [routerLink]="['/blog', article().url]">
-  <span>{{ articleDate() }} </span> <span>{{ articleTitle() }}</span>
+  <span>{{ articleDate() }} </span> <span>{{ article().title }}</span>
 </a>
 } @else {
 <a
@@ -12,13 +12,13 @@
     width="50%"
     height="300px"
     class="article__img"
-    [src]="articleImg()"
-    [alt]="articleTitle()"
+    [src]="article().pageHero"
+    [alt]="article().title"
   />
   <div class="article__txt">
     <span class="article__date">{{ articleDate() }}</span>
-    <h2 class="article__title">{{ articleTitle() }}</h2>
-    <p class="article__summary">{{ articleSummary() }}</p>
+    <h2 class="article__title">{{ article().title }}</h2>
+    <p class="article__summary">{{ article().summary }}</p>
   </div>
 </a>
 }

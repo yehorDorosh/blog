@@ -29,6 +29,17 @@ export interface BlogArticle {
   top: boolean;
 }
 
+export interface ArticleCard {
+  id: string;
+  title: string;
+  summary: string;
+  pageHero: string;
+  date: string;
+  tags: TagId[];
+  url: string;
+  top: boolean;
+}
+
 export type TagId = string;
 
 export interface Tag {

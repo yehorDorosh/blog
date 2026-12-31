@@ -1,8 +1,27 @@
-import { Injectable, inject, signal, DestroyRef, OnInit } from '@angular/core';
-import { environment } from '../../environments/environment';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { UserService } from '../user/user.service';
 import {
+  Injectable,
+  inject,
+  signal,
+  DestroyRef,
+  OnInit,
+  PLATFORM_ID,
+  TransferState,
+  makeStateKey,
+} from '@angular/core';
+import { isPlatformServer } from '@angular/common';
+import { environment } from '../../environments/environment';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  HttpHeaders,
+} from '@angular/common/http';
+import { UserService } from '../user/user.service';
+import { LangSwitcherService } from '../lang-switcher/lang-switcher.service';
+import { CONTENT_SOURCE } from './content-source';
+import { ContentRefreshService } from './content-refresh.service';
+import { findArticle, getCards } from './article-card';
+import {
+  type ArticleCard,
   type FireBaseResponse,
   type BlogArticle,
   type BlogArticleResponse,
@@ -10,8 +29,11 @@ import {
   type TagId,
   type TranslatableCheckbox,
 } from './blog.model';
-import { Subscription } from 'rxjs';
+import { Subscription, firstValueFrom } from 'rxjs';
 import { Router } from '@angular/router';
+
+const CARDS_KEY = makeStateKey<ArticleCard[]>('article-cards');
+const ARTICLE_KEY = makeStateKey<BlogArticle>('article');
 
 @Injectable({
   providedIn: 'root',
@@ -21,13 +43,23 @@ export class ArticleService implements OnInit {
   private userService = inject(UserService);
   private destroyRef = inject(DestroyRef);
   private router = inject(Router);
+  private langSwitcherService = inject(LangSwitcherService);
+  private contentRefresh = inject(ContentRefreshService);
+  private contentSource = inject(CONTENT_SOURCE, { optional: true });
+  private transferState = inject(TransferState);
+  private isServer = isPlatformServer(inject(PLATFORM_ID));
 
   private getArticleImgsSubscription!: Subscription;
 
   articleImages: string[] = [];
   editorImages: string[] = [];
   articleId = signal<string | null>(null);
+  /** Complete articles in every language. Loaded in the admin panel only. */
   articles = signal<BlogArticle[]>([]);
+  /** Cards of the published articles in the current language. */
+  cards = signal<ArticleCard[]>([]);
+  /** The article being read, in the current language only: not for editing. */
+  currentArticle = signal<BlogArticle | null>(null);
   articleImageList = signal<string[]>([]);
 
   ngOnInit() {
@@ -36,10 +68,71 @@ export class ArticleService implements OnInit {
     });
   }
 
-  getArticles(
-    resolve?: (value: BlogArticle[]) => void,
-    reject?: (reason?: any) => void
-  ) {
+  loadCards() {
+    const lang = this.langSwitcherService.lang();
+
+    if (this.isServer) {
+      if (!this.contentSource) return;
+      const cards = getCards(this.contentSource.articles, lang);
+      this.cards.set(cards);
+      this.transferState.set(CARDS_KEY, cards);
+      return;
+    }
+
+    const transferred = this.transferState.get(CARDS_KEY, null);
+    if (transferred) {
+      this.transferState.remove(CARDS_KEY);
+      this.cards.set(transferred);
+      return;
+    }
+
+    this.httpClient
+      .get<ArticleCard[]>('/api/articles', { params: { lang } })
+      .subscribe({
+        next: (cards) => this.cards.set(cards),
+        error: (error) => console.error(error),
+      });
+  }
+
+  /** Resolves to null if there is no such article. */
+  async loadArticle(url: string): Promise<BlogArticle | null> {
+    const lang = this.langSwitcherService.lang();
+
+    if (this.isServer) {
+      const article =
+        findArticle(this.contentSource?.articles ?? [], url, lang) ?? null;
+      this.currentArticle.set(article);
+      if (article) this.transferState.set(ARTICLE_KEY, article);
+      return article;
+    }
+
+    const transferred = this.transferState.get(ARTICLE_KEY, null);
+    this.transferState.remove(ARTICLE_KEY);
+    if (transferred?.url === url) {
+      this.currentArticle.set(transferred);
+      return transferred;
+    }
+
+    try {
+      const article = await firstValueFrom(
+        this.httpClient.get<BlogArticle>(
+          `/api/articles/${encodeURIComponent(url)}`,
+          { params: { lang } }
+        )
+      );
+      this.currentArticle.set(article);
+      return article;
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) {
+        this.currentArticle.set(null);
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  /** Loads complete articles straight from Firebase, for the admin panel. */
+  getArticles() {
     this.httpClient
       .get<BlogArticleResponse>(
         `${
@@ -52,7 +145,6 @@ export class ArticleService implements OnInit {
 
           if (!response) {
             this.articles.set([]);
-            if (resolve) resolve([]);
           } else {
             const articlesArray = Object.keys(response)
               .flatMap((localId) =>
@@ -66,20 +158,20 @@ export class ArticleService implements OnInit {
               )
               .reverse();
             this.articles.set(articlesArray);
-            if (resolve) resolve(articlesArray);
           }
         },
         error: (error) => {
           console.error(error);
-          if (reject) reject(error);
         },
       });
   }
 
-  getArticlesPromise() {
-    return new Promise<BlogArticle[]>((resolve, reject) => {
-      this.getArticles(resolve, reject);
-    });
+  findLoadedArticle(articleId?: string): BlogArticle | undefined {
+    const current = this.currentArticle();
+    return (
+      this.articles().find((article) => article.id === articleId) ??
+      (current && current.id === articleId ? current : undefined)
+    );
   }
 
   createEmptyArticle() {
@@ -162,10 +254,6 @@ export class ArticleService implements OnInit {
   }) {
     if (!this.userService.getToken) return;
 
-    const article = this.articles().find(
-      (article) => article.id === articleData.articleId
-    );
-
     const subscription = this.httpClient
       .patch(
         `${environment.fireBase.apiUrl}/blog/${
@@ -191,8 +279,10 @@ export class ArticleService implements OnInit {
         }
       )
       .subscribe({
-        next: (response) => {
+        next: async (response) => {
           if (!environment.production) console.log('Save article', response);
+          // the article page is rendered from the server's copy
+          await this.contentRefresh.refresh();
           this.router.navigate(['blog', articleData.url], {
             state: { canLeave: true },
           });
@@ -207,9 +297,7 @@ export class ArticleService implements OnInit {
   }
 
   deleteArticle(articleId: string) {
-    const userId = this.articles().find(
-      (article) => article.id === articleId
-    )?.userId;
+    const userId = this.findLoadedArticle(articleId)?.userId;
 
     if (!this.userService.getToken || !userId) return;
 
@@ -218,15 +306,11 @@ export class ArticleService implements OnInit {
         `${environment.fireBase.apiUrl}/blog/${userId}/${articleId}.json?auth=${this.userService.getToken}`
       )
       .subscribe({
-        next: (response) => {
-          const article = this.articles().find(
-            (article) => article.id === articleId
-          );
-          if (article) {
-            this.deleteImage(`/api/image/${articleId}`);
-          }
+        next: async (response) => {
+          this.deleteImage(`/api/image/${articleId}`);
 
           if (!environment.production) console.log('Delete article', response);
+          await this.contentRefresh.refresh();
           this.router.navigate(['../'], {
             replaceUrl: true,
             state: { canLeave: true },

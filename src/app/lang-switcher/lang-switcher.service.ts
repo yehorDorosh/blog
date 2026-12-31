@@ -13,22 +13,19 @@ import { Location, isPlatformBrowser } from '@angular/common';
   providedIn: 'root',
 })
 export class LangSwitcherService {
-  lang = signal<LangList>('en');
-  editorLang = signal<LangList>('en');
   langList: LangList[] = ['en', 'ru', 'uk'];
+  // Same value on the server and in the browser, so hydration doesn't switch languages
+  private initialLang =
+    this.langList.find((lang) => lang === inject(LOCALE_ID)) ?? 'en';
+  lang = signal<LangList>(this.initialLang);
+  editorLang = signal<LangList>(this.initialLang);
   setLang = () => {};
 
   private location = inject(Location);
   private platformId = inject(PLATFORM_ID);
 
   constructor() {
-    if (!isPlatformBrowser(this.platformId)) {
-      const localeId = inject(LOCALE_ID, { optional: true }) as LangList;
-      if (localeId) {
-        this.lang.set(localeId);
-        this.editorLang.set(localeId);
-      }
-    } else {
+    if (isPlatformBrowser(this.platformId)) {
       afterNextRender(() => {
         this.setLang = () => {
           const lang = this.location

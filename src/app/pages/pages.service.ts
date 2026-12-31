@@ -17,7 +17,6 @@ const LANGS: LangList[] = ['en', 'ru', 'uk'];
 export class PagesService {
   private doc = inject(DOCUMENT);
   private meta = inject(Meta);
-  // LangSwitcherService.lang() is always 'en' in the browser until hydration ends
   private lang = inject(LOCALE_ID) as LangList;
 
   /**

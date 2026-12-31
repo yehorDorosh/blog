@@ -26,7 +26,7 @@ export class TagsComponent implements OnInit {
   langList = signal(this.langSwitcherService.langList);
 
   ngOnInit() {
-    this.tagService.getTags();
+    this.tagService.loadTags();
   }
 
   onTagSelected(id: string) {

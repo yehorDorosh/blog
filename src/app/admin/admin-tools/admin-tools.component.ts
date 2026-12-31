@@ -19,9 +19,7 @@ export class AdminToolsComponent {
   nodeId = input<string>();
 
   onDeleteArticle() {
-    const article = this.articleService
-      .articles()
-      .find((article) => article.id === this.nodeId());
+    const article = this.articleService.findLoadedArticle(this.nodeId());
     if (article) {
       if (
         confirm(
@@ -36,9 +34,7 @@ export class AdminToolsComponent {
   }
 
   isEditable = computed(() => {
-    const article = this.articleService
-      .articles()
-      .find((article) => article.id === this.nodeId());
+    const article = this.articleService.findLoadedArticle(this.nodeId());
     return article?.userId === this.userService.user()?.localId;
   });
 }

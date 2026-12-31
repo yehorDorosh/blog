@@ -67,15 +67,12 @@ export class ArticleComponent implements OnInit {
   });
 
   article = computed<BlogArticle | undefined>(() => {
-    const article = this.articles().find(
-      (article) => article.url === this.paramArticleId()
-    );
+    // the route guard has already loaded it
+    const current = this.articleService.currentArticle();
+    const article =
+      current?.url === this.paramArticleId() ? current : undefined;
 
-    if (
-      !article &&
-      this.articles()?.length &&
-      isPlatformBrowser(this.platformId)
-    ) {
+    if (!current && isPlatformBrowser(this.platformId)) {
       window.location.href = `/${this.lang()}/404`;
     }
 
@@ -109,10 +106,6 @@ export class ArticleComponent implements OnInit {
     }
 
     return article;
-  });
-
-  articles = computed<BlogArticle[]>(() => {
-    return this.articleService.articles();
   });
 
   articleContent = computed<string>(() => {
@@ -172,7 +165,7 @@ export class ArticleComponent implements OnInit {
   };
 
   ngOnInit(): void {
-    this.tagService.getTags();
+    this.tagService.loadTags();
 
     if (isPlatformBrowser(this.platformId)) {
       window.addEventListener('scroll', () => {

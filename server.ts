@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve, basename } from 'node:path';
 import bootstrap from './src/main.server';
 import { imageRouter } from './server/router/image-router';
+import { contentRouter } from './server/router/content-router';
+import { getContentStore } from './server/content';
+import { CONTENT_SOURCE } from './src/app/blog/content-source';
 import { LOCALE_ID } from '@angular/core';
 import { REQUEST, RESPONSE } from './src/express.tokens';
 import admin from 'firebase-admin';
@@ -30,6 +33,7 @@ export function app(): express.Express {
   );
 
   const commonEngine = new CommonEngine();
+  const contentStore = getContentStore();
 
   if (!admin.apps.length) {
     admin.initializeApp({
@@ -71,6 +75,7 @@ export function app(): express.Express {
   );
 
   server.use('/api', imageRouter);
+  server.use('/api', contentRouter);
 
   // ssl verification
   server.get(
@@ -89,10 +94,16 @@ export function app(): express.Express {
   );
 
   // All regular routes use the Angular engine
-  server.get('*', (req, res, next) => {
+  server.get('*', async (req, res, next) => {
     const { protocol, originalUrl, baseUrl, headers } = req;
 
     res.set('Content-Language', lang);
+
+    // Without content the page still renders, and the browser requests the data itself
+    const content = await contentStore.get().catch((err) => {
+      console.error('Error loading content:', err);
+      return null;
+    });
 
     commonEngine
       .render({
@@ -105,6 +116,9 @@ export function app(): express.Express {
           { provide: LOCALE_ID, useValue: lang },
           { provide: RESPONSE, useValue: res },
           { provide: REQUEST, useValue: req },
+          ...(content
+            ? [{ provide: CONTENT_SOURCE, useValue: content }]
+            : []),
         ],
       })
       .then((html) => {

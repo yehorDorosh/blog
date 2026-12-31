@@ -42,9 +42,9 @@ export const isLogedInFn: CanActivateFn = () => {
   }
 };
 
-export const isArticlePathExist: CanActivateFn = async (_, state) => {
+export const isArticlePathExist: CanActivateFn = async (route) => {
   const articleService = inject(ArticleService);
-  await articleService.getArticlesPromise();
+  await articleService.loadArticle(route.paramMap.get('paramArticleId')!);
 
   return true;
 };
