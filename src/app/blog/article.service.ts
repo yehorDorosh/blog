@@ -199,7 +199,6 @@ export class ArticleService implements OnInit {
         },
         error: (error) => {
           console.error(error);
-          this.deleteArticle(articleData.articleId);
         },
         complete: () => {
           subscription.unsubscribe();
