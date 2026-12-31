@@ -9,9 +9,9 @@
       Delete
     </button>
   </div>
-  } @if (isEditorOpened()) {
+  } @if (isEditorOpened()) { @defer (on immediate) {
   <app-edit-tag-form [tag]="tag()" (onEditTag)="onOpenEditor()" />
-  }
+  } }
 </li>
 } @else {
 <li>

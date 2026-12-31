@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import type { IJodit } from 'jodit/esm/types';
+import { loadStylesheet } from '../../utils/stylesheet';
 
 export type ImageUploadFn = (file: File) => Promise<string>;
 
@@ -202,24 +203,6 @@ export class HtmlEditorComponent implements ControlValueAccessor, OnDestroy {
       };
     }
   }
-}
-
-/** Adds a <link> once; resolved against <base href> so it works for every locale. */
-function loadStylesheet(path: string) {
-  const href = new URL(path, document.baseURI).href;
-  const existing = document.querySelector<HTMLLinkElement>(
-    `link[href="${href}"]`
-  );
-  if (existing) return Promise.resolve();
-
-  return new Promise<void>((resolve) => {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = href;
-    // Don't block the editor if the CSS fails; it just renders unstyled
-    link.onload = link.onerror = () => resolve();
-    document.head.appendChild(link);
-  });
 }
 
 /** Makes a URL-safe, collision-free file name (pasted images are all "image.png"). */

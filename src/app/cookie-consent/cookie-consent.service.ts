@@ -5,6 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { loadStylesheet } from '../utils/stylesheet';
 import { LangList } from '../lang-switcher/lang-switcher.model';
 import { consentTranslations } from './cookie-consent.translations';
 
@@ -44,7 +45,11 @@ export class CookieConsentService {
   }
 
   private async init() {
-    this.cc = await import('vanilla-cookieconsent');
+    // CSS is an asset (angular.json), so it doesn't weigh down the first render
+    [this.cc] = await Promise.all([
+      import('vanilla-cookieconsent'),
+      loadStylesheet('cookieconsent/cookieconsent.css'),
+    ]);
     const sync = () =>
       this.mediaAllowed.set(this.cc!.acceptedCategory(MEDIA_CATEGORY));
     const t = this.texts;

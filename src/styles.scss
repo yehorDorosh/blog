@@ -7,10 +7,10 @@
 @import "./styles/layout.scss";
 @import "./styles/form.scss";
 @import "@splidejs/splide/css";
-@import "vanilla-cookieconsent/dist/cookieconsent";
 
-#cc-main {
-  --cc-font-family: "Ysabeau", "Roboto", sans-serif;
+// The library CSS is loaded later, so these rules need a higher specificity
+html #cc-main {
+  --cc-font-family: "Ysabeau", "Ysabeau Fallback", "Roboto", sans-serif;
   --cc-btn-primary-bg: var(--primary);
   --cc-btn-primary-border-color: var(--primary);
   --cc-btn-primary-hover-bg: #0062cc;
@@ -41,7 +41,7 @@
 }
 
 body {
-  font-family: "Ysabeau", "Roboto", sans-serif;
+  font-family: "Ysabeau", "Ysabeau Fallback", "Roboto", sans-serif;
   font-size: 1.6rem;
   margin: 0;
   padding: 0;

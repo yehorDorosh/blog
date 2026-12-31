@@ -51,6 +51,11 @@
                 "glob": "jodit.min.css",
                 "input": "node_modules/jodit/es2021",
                 "output": "jodit"
+              },
+              {
+                "glob": "cookieconsent.css",
+                "input": "node_modules/vanilla-cookieconsent/dist",
+                "output": "cookieconsent"
               }
             ],
             "styles": [

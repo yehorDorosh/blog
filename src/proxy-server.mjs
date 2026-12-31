@@ -70,8 +70,8 @@ function run() {
               // Cloudflare Web Analytics beacon endpoint
               'https://cloudflareinsights.com',
             ],
-            'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-            'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
+            'style-src': ["'self'", "'unsafe-inline'"],
+            'font-src': ["'self'", 'data:'],
             'img-src': ["'self'", 'data:', 'blob:', 'https:'],
             // embeds (YouTube, Google Maps) inside article content
             'frame-src': ["'self'", 'https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://www.google.com'],

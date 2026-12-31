@@ -104,6 +104,12 @@ export function app(): express.Express {
     res.set('Content-Language', lang);
     // Always revalidated, so visitors get new articles and new bundle names
     res.set('Cache-Control', 'no-cache');
+    res.set(
+      'Link',
+      `<${langPath}assets/fonts/ysabeau-v5-${
+        lang === 'en' ? 'latin' : 'cyrillic'
+      }-normal.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin`
+    );
 
     // Without content the page still renders, and the browser requests the data itself
     const content = await contentStore.get().catch((err) => {

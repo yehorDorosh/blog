@@ -1,16 +1,11 @@
 import { Routes } from '@angular/router';
 import { HomeComponent } from '../pages/home/home.component';
 import { ArticleComponent } from '../pages/article/article.component';
-import { AuthComponent } from '../pages/auth/auth.component';
-import { AdminPanelComponent } from '../pages/admin-panel/admin-panel.component';
-import { NewArticleAdminComponent } from '../pages/new-article-admin/new-article-admin.component';
-import { ArticleAdminComponent } from '../pages/article-admin/article-admin.component';
 import {
   canDeactivateFnEditor,
   isLogedInFn,
   isArticlePathExist,
 } from './routes.guard';
-import { NotFoundComponent } from '../pages/not-found/not-found.component';
 import redirectRoutes from './redirect';
 
 export const routes: Routes = [
@@ -22,32 +17,48 @@ export const routes: Routes = [
 
   {
     path: 'blog/:paramArticleId',
+    // Not lazy: Angular 17 would drop the server HTML of the article and render it again
     component: ArticleComponent,
     canActivate: [isArticlePathExist],
   },
   {
     path: 'user',
-    component: AuthComponent,
+    loadComponent: () =>
+      import('../pages/auth/auth.component').then(
+        (m) => m.AuthComponent
+      ),
   },
   {
     path: 'admin',
-    component: AdminPanelComponent,
+    loadComponent: () =>
+      import('../pages/admin-panel/admin-panel.component').then(
+        (m) => m.AdminPanelComponent
+      ),
     canActivate: [isLogedInFn],
   },
   {
     path: 'admin/new-article',
-    component: NewArticleAdminComponent,
+    loadComponent: () =>
+      import('../pages/new-article-admin/new-article-admin.component').then(
+        (m) => m.NewArticleAdminComponent
+      ),
     canDeactivate: [canDeactivateFnEditor],
     canActivate: [isLogedInFn],
   },
   {
     path: 'admin/node/:paramNodeId',
-    component: ArticleAdminComponent,
+    loadComponent: () =>
+      import('../pages/article-admin/article-admin.component').then(
+        (m) => m.ArticleAdminComponent
+      ),
     canDeactivate: [canDeactivateFnEditor],
     canActivate: [isLogedInFn],
   },
   {
     path: '**',
-    component: NotFoundComponent,
+    loadComponent: () =>
+      import('../pages/not-found/not-found.component').then(
+        (m) => m.NotFoundComponent
+      ),
   },
 ];
