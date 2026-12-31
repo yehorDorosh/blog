@@ -40,10 +40,6 @@ function run() {
   const port = process.env.PORT || 4000;
   const app = express();
   app.disable('x-powered-by');
-  // nginx terminates TLS and HTTP/2, see deploy/nginx/README.md
-  const behindProxy = process.env['BEHIND_PROXY'] === '1';
-  // req.ip and req.protocol come from X-Forwarded-*, but only if nginx on this host sent them
-  if (behindProxy) app.set('trust proxy', 'loopback');
 
   const limiter = rateLimit({
     windowMs: +(process.env['RATE_LIMIT_WINDOW'] || 10) * 60 * 1000,
@@ -83,13 +79,11 @@ function run() {
       IpFilter(ips, {
         log: false,
         // Node reports IPv4 clients as ::ffff:x.x.x.x, which never matches plain IPv4 entries
-        detectIp: (req) => req.ip?.replace(/^::ffff:/, '') ?? '',
+        detectIp: (req) => req.socket.remoteAddress?.replace(/^::ffff:/, '') ?? '',
       })
     );
     app.use(limiter);
-  }
 
-  if (process.env.NODE_ENV === 'production' && !behindProxy) {
     const privateKey = fs.readFileSync('/root/blog/server/security/private.key', 'utf8');
     const certificate = fs.readFileSync('/root/blog/server/security/certificate.crt', 'utf8');
     const ca = fs.readFileSync('/root/blog/server/security/ca_bundle.crt', 'utf8');
@@ -110,8 +104,7 @@ function run() {
     });
   
   } else {
-    const host = behindProxy ? '127.0.0.1' : undefined;
-    app.listen(port, host, () => {
+    app.listen(port, () => {
       console.log(`Node Express server listening on http://localhost:${port}`);
     });
   }
