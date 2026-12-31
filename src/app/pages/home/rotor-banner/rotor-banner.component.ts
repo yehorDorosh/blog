@@ -1,6 +1,14 @@
-import { Component, Inject, PLATFORM_ID } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  NgZone,
+  OnDestroy,
+  afterNextRender,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import Splide from '@splidejs/splide';
-import { isPlatformBrowser } from '@angular/common';
 
 @Component({
   selector: 'app-rotor-banner',
@@ -9,18 +17,51 @@ import { isPlatformBrowser } from '@angular/common';
   templateUrl: './rotor-banner.component.html',
   styleUrl: './rotor-banner.component.scss',
 })
-export class RotorBannerComponent {
-  constructor(@Inject(PLATFORM_ID) private platformId: Object) {}
+export class RotorBannerComponent implements OnDestroy {
+  private zone = inject(NgZone);
+  private root = viewChild.required<ElementRef<HTMLElement>>('root');
+  private splide?: Splide;
 
-  ngOnInit() {
-    if (isPlatformBrowser(this.platformId)) {
-      new Splide('.splide', {
-        type: 'fade',
-        rewind: true,
-        autoplay: true,
-        interval: 5000,
-        pauseOnHover: false,
-      }).mount();
-    }
+  slides = [1, 2, 3, 4, 5].map((id) => `/api/image/slider/${id}.webp`);
+
+  /** The other slides are requested shortly before they are shown. */
+  loaded = signal<ReadonlySet<number>>(new Set([0]));
+
+  constructor() {
+    afterNextRender(() => {
+      // Autoplay ticks on every frame and must not trigger change detection
+      this.zone.runOutsideAngular(() => this.initSlider());
+    });
+  }
+
+  ngOnDestroy() {
+    // also runs on the server, where the slider is never created
+    if (!this.splide) return;
+    window.removeEventListener('load', this.loadSecondSlide);
+    this.splide.destroy();
+  }
+
+  private initSlider() {
+    this.splide = new Splide(this.root().nativeElement, {
+      type: 'fade',
+      rewind: true,
+      autoplay: true,
+      interval: 5000,
+      pauseOnHover: false,
+    });
+    this.splide.on('move', (index) => this.load(index, index + 1));
+    this.splide.mount();
+
+    // The first slide is the LCP element: nothing competes with it
+    if (document.readyState === 'complete') this.loadSecondSlide();
+    else window.addEventListener('load', this.loadSecondSlide, { once: true });
+  }
+
+  private loadSecondSlide = () => this.load(1);
+
+  private load(...indexes: number[]) {
+    this.zone.run(() =>
+      this.loaded.update((loaded) => new Set([...loaded, ...indexes]))
+    );
   }
 }
