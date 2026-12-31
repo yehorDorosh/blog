@@ -17,6 +17,17 @@ import path from 'path';
 import morgan from 'morgan';
 import { getStaticCacheControl } from './server/content/static-cache';
 
+/**
+ * The page is readable before hydration, so on a slow network scripts give way
+ * to the main image. Angular has no option for this.
+ */
+function lowerScriptPriority(html: string): string {
+  return html.replace(
+    /<(?:link rel="modulepreload"|script src="[^"]+" type="module")/g,
+    '$& fetchpriority="low"'
+  );
+}
+
 // The Express app is exported so that it can be used by serverless Functions.
 export function app(): express.Express {
   const server = express();
@@ -134,7 +145,7 @@ export function app(): express.Express {
         ],
       })
       .then((html) => {
-        return res.send(html);
+        return res.send(lowerScriptPriority(html));
       })
       .catch((err) => next(err));
   });

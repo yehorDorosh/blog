@@ -77,6 +77,23 @@
       descent-override: 33%;
     }
   </style>
+  <!-- Card images wait until the first slide is loaded. Lazy images load only near the viewport,
+    so moving them away postpones the requests without changing the layout.
+    Inline, because Angular drops rules for classes missing from the server HTML. -->
+  <style>
+    .hero-loading .article { overflow: hidden; }
+    .hero-loading .article .article__img { transform: translateY(10000px); }
+  </style>
+  <script>
+    (function (root) {
+      function done() { root.classList.remove('hero-loading'); }
+      root.classList.add('hero-loading');
+      addEventListener('load', function (event) {
+        if (event.target === document || (event.target.closest && event.target.closest('.splide'))) done();
+      }, true);
+      setTimeout(done, 4000);
+    })(document.documentElement);
+  </script>
   <!-- Cloudflare Web Analytics -->
   <script>
     if (!['localhost', '127.0.0.1'].includes(location.hostname)) {
