@@ -15,6 +15,7 @@ import { environment } from './src/environments/environment';
 import fs from 'fs';
 import path from 'path';
 import morgan from 'morgan';
+import { getStaticCacheControl } from './server/content/static-cache';
 
 // The Express app is exported so that it can be used by serverless Functions.
 export function app(): express.Express {
@@ -70,7 +71,10 @@ export function app(): express.Express {
   server.get(
     '*.*',
     express.static(browserDistFolder, {
-      maxAge: '1y',
+      cacheControl: false,
+      setHeaders: (res, filePath) => {
+        res.setHeader('Cache-Control', getStaticCacheControl(filePath));
+      },
     })
   );
 
@@ -98,6 +102,8 @@ export function app(): express.Express {
     const { protocol, originalUrl, baseUrl, headers } = req;
 
     res.set('Content-Language', lang);
+    // Always revalidated, so visitors get new articles and new bundle names
+    res.set('Cache-Control', 'no-cache');
 
     // Without content the page still renders, and the browser requests the data itself
     const content = await contentStore.get().catch((err) => {
