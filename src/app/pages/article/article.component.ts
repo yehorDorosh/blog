@@ -80,6 +80,12 @@ export class ArticleComponent implements OnInit {
     }
 
     if (article) {
+      this.pageService.setSeoLinks(
+        `blog/${article.url}`,
+        this.langSwitcherService.langList.filter(
+          (lang) => article.published?.[lang]
+        )
+      );
       this.title.setTitle(
         article.metaTitle[this.lang()] ||
           metaTranslations.article.title[this.lang()]
@@ -181,6 +187,7 @@ export class ArticleComponent implements OnInit {
   }
 
   ngOnDestroy(): void {
+    this.pageService.clearSeoLinks();
     clearInterval(this.timer);
     if (isPlatformBrowser(this.platformId))
       window.removeEventListener('scroll', this.scrollHandler);

@@ -1,33 +1,65 @@
-import { Injectable, inject, PLATFORM_ID, Renderer2 } from '@angular/core';
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
-import { REQUEST, RESPONSE } from '../../express.tokens';
-import { Request, Response } from 'express';
+import { Injectable, inject, LOCALE_ID } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { LangList } from '../lang-switcher/lang-switcher.model';
 
+const ORIGIN = 'https://waves-and-mountains.blog';
+const LANGS: LangList[] = ['en', 'ru', 'uk'];
+
+/**
+ * Manages canonical and hreflang links in <head>.
+ * URLs don't depend on the request or window.location, so the server and
+ * the browser produce the same tags, without query and hash.
+ */
 @Injectable({
   providedIn: 'root',
 })
 export class PagesService {
-  private document: Document = inject(DOCUMENT);
-  private req: Request =
-    (inject(REQUEST, { optional: true }) as Request) || null;
-  private res: Response =
-    (inject(RESPONSE, { optional: true }) as Response) || null;
-  private platformId = inject(PLATFORM_ID);
   private doc = inject(DOCUMENT);
+  // LangSwitcherService.lang() is always 'en' in the browser until hydration ends
+  private lang = inject(LOCALE_ID) as LangList;
 
-  constructor() {
-    const path = this.req?.originalUrl ? this.req.originalUrl : '/';
-    const host = this.req?.hostname
-      ? this.req.hostname.replace('www', '')
-      : 'waves-and-mountains.blog';
+  /**
+   * @param path path after the language prefix: '' for home, 'blog/...' for articles
+   * @param langs languages in which the page is available
+   */
+  setSeoLinks(path: string, langs: LangList[] = LANGS) {
+    // drops the tags rendered by the server or left from the previous page
+    this.clearSeoLinks();
 
-    let link: HTMLLinkElement = this.doc.createElement('link');
-    link.setAttribute('rel', 'canonical');
+    this.addLink({ rel: 'canonical', href: this.getUrl(this.lang, path) });
+
+    // hreflang must be mutual, so a page outside of the set doesn't refer to it
+    if (!langs.includes(this.lang)) return;
+
+    langs.forEach((lang) => {
+      this.addLink({
+        rel: 'alternate',
+        hreflang: lang,
+        href: this.getUrl(lang, path),
+      });
+    });
+    this.addLink({
+      rel: 'alternate',
+      hreflang: 'x-default',
+      href: this.getUrl(langs.includes('en') ? 'en' : langs[0], path),
+    });
+  }
+
+  clearSeoLinks() {
+    this.doc.head
+      .querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang]')
+      .forEach((link) => link.remove());
+  }
+
+  private getUrl(lang: LangList, path: string) {
+    return `${ORIGIN}/${lang}/${path}`;
+  }
+
+  private addLink(attributes: Record<string, string>) {
+    const link = this.doc.createElement('link');
+    Object.entries(attributes).forEach(([name, value]) =>
+      link.setAttribute(name, value)
+    );
     this.doc.head.appendChild(link);
-    if (path === '/') {
-      link.setAttribute('href', `https://${host}${path}en`);
-    } else {
-      link.setAttribute('href', `https://${host}${path}`);
-    }
   }
 }

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { BlogListComponent } from '../../blog/blog-list/blog-list.component';
 import { PageComponent } from '../../layout/page/page.component';
 import { RotorBannerComponent } from './rotor-banner/rotor-banner.component';
@@ -14,13 +14,15 @@ import { PagesService } from '../pages.service';
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
 })
-export class HomeComponent implements OnInit {
+export class HomeComponent implements OnInit, OnDestroy {
   private meta = inject(Meta);
   private title = inject(Title);
   private pageService = inject(PagesService);
   langSwitcherService = inject(LangSwitcherService);
 
   ngOnInit() {
+    this.pageService.setSeoLinks('');
+
     const lang = this.langSwitcherService.lang();
     this.title.setTitle(metaTranslations.home.title[lang]);
     this.meta.addTag({
@@ -40,5 +42,9 @@ export class HomeComponent implements OnInit {
       property: 'og:type',
       content: 'website',
     });
+  }
+
+  ngOnDestroy() {
+    this.pageService.clearSeoLinks();
   }
 }

@@ -9,6 +9,25 @@ import { app as appEn } from './server/en/server.mjs';
 import { app as appRu } from './server/ru/server.mjs';
 import { app as appUk } from './server/uk/server.mjs';
 
+const HOME_REDIRECTS = {
+  '/': '/en/',
+  '/en': '/en/',
+  '/ru': '/ru/',
+  '/uk': '/uk/',
+};
+
+// Compares the exact path: an Express route '/en' would also match '/en/' and cause a redirect loop
+function redirectHome(req, res, next) {
+  const target = Object.hasOwn(HOME_REDIRECTS, req.path) ? HOME_REDIRECTS[req.path] : null;
+  if (!target || !['GET', 'HEAD'].includes(req.method)) return next();
+
+  // www is dropped here too, to avoid a chain of two redirects
+  const origin = req.hostname?.startsWith('www.') ? `https://${req.hostname.slice(4)}` : '';
+  const queryIndex = req.originalUrl.indexOf('?');
+  const query = queryIndex === -1 ? '' : req.originalUrl.slice(queryIndex);
+  res.redirect(301, `${origin}${target}${query}`);
+}
+
 function run() {
   const port = process.env.PORT || 4000;
   const app = express();
@@ -82,6 +101,7 @@ function run() {
     });
   }
 
+  app.use(redirectHome);
   app.use('/uk', appUk());
   app.use('/ru', appRu());
   app.use('/en', appEn());
